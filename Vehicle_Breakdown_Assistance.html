@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Breakdown Assistance</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom non-Tailwind styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        #chat-view { transition: transform 0.3s ease-in-out; }
+        
+        .loader {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <!-- Main Application Container -->
+    <div id="app" class="min-h-screen">
+
+        <!-- ===== Login/Signup View ===== -->
+        <section id="auth-view" class="flex flex-col items-center justify-center min-h-screen p-4 bg-gray-100">
+            <div class="w-full max-w-md">
+                <div class="text-center mb-8">
+                    <i class="fas fa-car-burst text-5xl text-blue-600"></i>
+                    <h1 class="text-3xl font-bold mt-4 text-gray-800">Roadside Assistance</h1>
+                    <p class="text-gray-500">Your reliable help on the road.</p>
+                </div>
+                <div class="bg-white p-8 rounded-2xl shadow-lg">
+                    <div id="auth-form-container">
+                        <!-- Login Form -->
+                        <form id="login-form">
+                            <h2 class="text-2xl font-bold mb-6 text-center">Login</h2>
+                            <div class="mb-4">
+                                <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" id="login-email" name="email" value="sharath@gmail.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                            <div class="mb-6">
+                                <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                <input type="password" id="login-password" name="password" value="123456" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                            <button type="submit" id="login-submit-btn" class="w-full font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center">
+                                Login
+                            </button>
+                        </form>
+                        <!-- Signup Form (hidden by default) -->
+                        <form id="signup-form" class="hidden">
+                             <h2 class="text-2xl font-bold mb-6 text-center">Create Account</h2>
+                            <div class="mb-4">
+                                <label for="signup-name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                                <input type="text" id="signup-name" name="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="John Doe" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="signup-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" id="signup-email" name="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="you@example.com" required>
+                            </div>
+                            <div class="mb-6">
+                                <label for="signup-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                <input type="password" id="signup-password" name="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Minimum 8 characters" required>
+                            </div>
+                            <button type="submit" class="w-full font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700">Sign Up</button>
+                        </form>
+                    </div>
+                    <p class="text-center text-sm text-gray-600 mt-6">
+                        <a href="#" id="auth-toggle-link" class="font-medium text-blue-600 hover:underline">Don't have an account? Sign Up</a>
+                    </p>
+                    <p class="text-center text-xs text-gray-500 mt-2">
+                        Provider login: provider@test.com / 123
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== User Dashboard View ===== -->
+        <section id="user-dashboard-view" class="hidden pb-20 sm:pb-0">
+            <header class="bg-white shadow-md sticky top-0 z-10">
+                <nav class="container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-car-burst text-2xl text-blue-600"></i>
+                        <h1 class="text-xl font-bold">Dashboard</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="user-welcome-name" class="font-medium hidden sm:block"></span>
+                        <img id="user-avatar" class="w-10 h-10 rounded-full border-2 border-blue-200" src="" alt="User Avatar">
+                        <button id="logout-btn-user" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-gray-200 text-gray-800 hover:bg-gray-300 !py-2 !px-3">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </nav>
+            </header>
+            <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Your Requests</h2>
+                    <button id="new-request-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 hidden sm:flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>Request Help</span>
+                    </button>
+                </div>
+                <div id="active-request-container" class="mb-8"></div>
+                <h3 class="text-xl font-bold mb-4">History</h3>
+                <div id="past-requests-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </main>
+            <nav id="mobile-nav" class="sm:hidden fixed bottom-0 left-0 right-0 bg-white shadow-t-lg border-t border-gray-200 flex justify-around py-2 z-20">
+                <button class="flex flex-col items-center text-blue-600 w-full"><i class="fas fa-home text-xl"></i><span class="text-xs font-medium">Home</span></button>
+                <button id="mobile-new-request-btn" class="flex flex-col items-center text-gray-600 w-full"><i class="fas fa-plus-circle text-xl"></i><span class="text-xs font-medium">New Request</span></button>
+            </nav>
+        </section>
+
+        <!-- ===== Service Provider Dashboard View ===== -->
+        <section id="provider-dashboard-view" class="hidden">
+            <header class="bg-white shadow-md sticky top-0 z-10">
+                <nav class="container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-wrench text-2xl text-blue-600"></i>
+                        <h1 class="text-xl font-bold">Provider Dashboard</h1>
+                    </div>
+                    <div class="flex items-center space-x-2 sm:space-x-4">
+                         <div class="flex items-center space-x-2">
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="provider-status-toggle" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-green-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                                <span id="provider-status-label" class="ml-3 text-sm font-medium text-gray-900 hidden sm:block">Available</span>
+                            </label>
+                        </div>
+                        <img id="provider-avatar" class="w-10 h-10 rounded-full border-2 border-green-200" src="" alt="Provider Avatar">
+                        <button id="logout-btn-provider" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-gray-200 text-gray-800 hover:bg-gray-300 !py-2 !px-3"><i class="fas fa-sign-out-alt"></i></button>
+                    </div>
+                </nav>
+            </header>
+            <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4">New Requests Nearby</h2>
+                    <div id="new-requests-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold mb-4">Job History</h2>
+                    <div id="provider-jobs-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+            </main>
+        </section>
+
+    </div>
+
+    <!-- ===== Modals & Overlays ===== -->
+    <div id="request-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 sm:p-8 fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold">New Service Request</h3>
+                <button id="close-request-modal-btn" class="text-gray-400 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <form id="request-form">
+                 <div class="mb-4">
+                    <label for="problem-description" class="block text-sm font-medium text-gray-700 mb-1">Describe the issue</label>
+                    <textarea id="problem-description" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g., My car won't start, it just clicks"></textarea>
+                    <button type="button" id="suggest-problem-btn" class="mt-2 font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-100 text-blue-800 hover:bg-blue-200 flex items-center justify-center text-sm w-full">
+                        <span class="btn-text">✨ Suggest Problem Category</span>
+                        <div class="loader hidden ml-2"></div>
+                    </button>
+                </div>
+                 <div class="border-t my-4"></div>
+                 <div class="mb-4">
+                    <label for="damage-description" class="block text-sm font-medium text-gray-700 mb-1">Describe any physical damage (optional)</label>
+                    <textarea id="damage-description" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g., The front bumper is cracked"></textarea>
+                    <button type="button" id="assess-damage-btn" class="mt-2 font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-100 text-blue-800 hover:bg-blue-200 flex items-center justify-center text-sm w-full">
+                        <span class="btn-text">✨ Assess Damage</span>
+                        <div class="loader hidden ml-2"></div>
+                    </button>
+                </div>
+                <div id="damage-assessment-result" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm"></div>
+                 <div class="border-t my-4"></div>
+                <div class="mb-4">
+                    <label for="problem-type" class="block text-sm font-medium text-gray-700 mb-1">Problem Category</label>
+                    <select id="problem-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg" required>
+                        <option value="" disabled selected>Select an issue</option>
+                        <option>Flat Tyre</option>
+                        <option>Battery Jumpstart</option>
+                        <option>Towing</option>
+                        <option>Engine Trouble</option>
+                        <option>Out of Fuel</option>
+                        <option>Locked Out</option>
+                        <option>Winching/Recovery</option>
+                        <option>Mechanical Fault</option>
+                        <option>Coolant Leak</option>
+                    </select>
+                </div>
+                 <div class="mb-4">
+                    <label for="vehicle-type" class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type</label>
+                    <select id="vehicle-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg" required>
+                        <option value="" disabled selected>Select vehicle type</option>
+                        <option>Sedan</option>
+                        <option>Hatchback</option>
+                        <option>SUV</option>
+                        <option>Van</option>
+                        <option>Motorcycle</option>
+                        <option>Truck</option>
+                        <option>Electric Vehicle (EV)</option>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label for="location" class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <div class="relative"><input type="text" id="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g., Main Street & 2nd Ave" required><button type="button" id="get-location-btn" class="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 text-xl p-1"><i class="fas fa-location-crosshairs"></i></button></div>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancel-request-modal-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-gray-200 text-gray-800 hover:bg-gray-300">Cancel</button>
+                    <button type="submit" id="request-submit-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center min-w-[150px]">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Provider ETA Modal -->
+    <div id="eta-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 sm:p-8 fade-in">
+            <h3 class="text-2xl font-bold mb-4">Accept Job</h3>
+            <div class="mb-4">
+                <label for="eta-input" class="block text-sm font-medium text-gray-700 mb-1">Your ETA (in minutes)</label>
+                <input type="number" id="eta-input" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g., 15" required>
+            </div>
+            <div class="mb-4">
+                 <button type="button" id="generate-eta-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-100 text-blue-800 hover:bg-blue-200 flex items-center justify-center text-sm w-full">
+                    <span class="btn-text">✨ Generate Message</span>
+                    <div class="loader hidden ml-2"></div>
+                </button>
+            </div>
+            <div class="mb-6">
+                <label for="eta-message" class="block text-sm font-medium text-gray-700 mb-1">Message to Customer</label>
+                <textarea id="eta-message" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50"></textarea>
+            </div>
+            <div class="flex justify-end space-x-4">
+                <button type="button" id="cancel-eta-modal-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-gray-200 text-gray-800 hover:bg-gray-300">Cancel</button>
+                <button type="button" id="send-eta-btn" class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-green-500 text-white hover:bg-green-600">Accept & Send</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Chat UI Mockup -->
+    <div id="chat-view" class="fixed inset-0 bg-gray-100 z-50 transform translate-x-full">
+        <header class="bg-white shadow-md sticky top-0">
+            <div class="container mx-auto px-4 py-3 flex items-center space-x-4">
+                <button id="close-chat-btn" class="text-gray-600 text-xl"><i class="fas fa-arrow-left"></i></button>
+                <img id="chat-provider-avatar" class="w-10 h-10 rounded-full" src="">
+                <div>
+                    <p id="chat-provider-name" class="font-bold">Provider Name</p>
+                    <p class="text-xs text-green-500 font-semibold">Online</p>
+                </div>
+            </div>
+        </header>
+        <main id="chat-messages" class="h-full overflow-y-auto p-4 pb-24"></main>
+        <footer class="fixed bottom-0 left-0 right-0 bg-white p-2 border-t">
+            <div class="container mx-auto flex items-center">
+                <input type="text" placeholder="Type a message..." class="w-full px-4 py-2 border rounded-full focus:outline-none">
+                <button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 rounded-full !p-3 ml-2"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </footer>
+    </div>
+
+    <div id="toast" class="fixed top-5 right-5 bg-green-500 text-white py-2 px-6 rounded-lg shadow-lg transform translate-x-[150%] transition-transform duration-500 z-50">
+        <p id="toast-message">Success!</p>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- MOCK DATA ---
+        const mockData = {
+            users: [ { id: 1, name: 'Sharath', email: 'sharath@gmail.com', password: '123456', avatarUrl: 'https://placehold.co/100x100/e0e7ff/3730a3?text=S' } ],
+            providers: [ { id: 101, name: 'Bob The Mechanic', email: 'provider@test.com', password: '123', available: true, avatarUrl: 'https://placehold.co/100x100/d1fae5/166534?text=B' } ],
+            requests: [
+                { id: 1001, userId: 1, providerId: 101, problem: 'Flat Tyre', vehicle: 'SUV', location: 'Near City Park', status: 'Completed', timestamp: new Date(Date.now() - 86400000), imageUrl: 'https://placehold.co/600x400/3b82f6/ffffff?text=SUV' },
+                { id: 1002, userId: 1, providerId: 101, problem: 'Out of Fuel', vehicle: 'Sedan', location: 'Highway 5, Exit 22', status: 'Accepted', timestamp: new Date(), imageUrl: 'https://placehold.co/600x400/ef4444/ffffff?text=Sedan' },
+                { id: 1003, userId: 1, providerId: null, problem: 'Engine Trouble', vehicle: 'Truck', location: 'Industrial Area', status: 'Pending', timestamp: new Date(), imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Truck' },
+                { id: 1004, userId: 1, providerId: null, problem: 'Winching/Recovery', vehicle: 'Van', location: 'Muddy Trail Road', status: 'Pending', timestamp: new Date(Date.now() - 3600000), imageUrl: 'https://placehold.co/600x400/a855f7/ffffff?text=Van' },
+                { id: 1005, userId: 1, providerId: 101, problem: 'Battery Jumpstart', vehicle: 'Electric Vehicle (EV)', location: 'Mall Parking Garage', status: 'Completed', timestamp: new Date(Date.now() - 172800000), imageUrl: 'https://placehold.co/600x400/14b8a6/ffffff?text=EV' },
+            ]
+        };
+        let nextRequestId = 1006;
+        const vehicleImageMap = { 
+            'Sedan': 'https://placehold.co/600x400/ef4444/ffffff?text=Sedan', 
+            'Hatchback': 'https://placehold.co/600x400/f59e0b/ffffff?text=Hatchback',
+            'SUV': 'https://placehold.co/600x400/3b82f6/ffffff?text=SUV', 
+            'Van': 'https://placehold.co/600x400/a855f7/ffffff?text=Van',
+            'Motorcycle': 'https://placehold.co/600x400/22c55e/ffffff?text=Motorcycle', 
+            'Truck': 'https://placehold.co/600x400/f97316/ffffff?text=Truck',
+            'Electric Vehicle (EV)': 'https://placehold.co/600x400/14b8a6/ffffff?text=EV'
+        };
+        let currentUser = null;
+        let jobToAcceptId = null;
+
+        // --- DOM ELEMENTS ---
+        const views = { auth: document.getElementById('auth-view'), userDashboard: document.getElementById('user-dashboard-view'), providerDashboard: document.getElementById('provider-dashboard-view') };
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const authToggleLink = document.getElementById('auth-toggle-link');
+        const requestModal = document.getElementById('request-modal');
+        const etaModal = document.getElementById('eta-modal');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        const chatView = document.getElementById('chat-view');
+
+        // --- GEMINI API ---
+        const callGeminiApi = async (prompt) => {
+            let chatHistory = [];
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+            const payload = { contents: chatHistory };
+            const apiKey = "" // If you want to use models other than gemini-2.5-flash-preview-05-20 or imagen-3.0-generate-002, provide an API key here. Otherwise, leave this as-is.
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.statusText}`);
+                }
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    return result.candidates[0].content.parts[0].text;
+                } else {
+                    console.error("Unexpected API response structure:", result);
+                    return "Could not process the request.";
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                return simulateGeminiResponse(prompt);
+            }
+        };
+
+        const simulateGeminiResponse = (prompt) => {
+            console.log("Simulating Gemini API response for prompt:", prompt);
+            if (prompt.includes("Suggest one of the following categories")) {
+                const description = document.getElementById('problem-description').value.toLowerCase();
+                if (description.includes('flat') || description.includes('tyre') || description.includes('tire')) return "Flat Tyre";
+                if (description.includes('start') || description.includes('battery') || description.includes('click')) return "Battery Jumpstart";
+                if (description.includes('engine') || description.includes('smoke') || description.includes('overheat')) return "Engine Trouble";
+                if (description.includes('fuel') || description.includes('empty')) return "Out of Fuel";
+                if (description.includes('key') || description.includes('locked')) return "Locked Out";
+                return "Towing";
+            }
+            if (prompt.includes("Write a friendly, professional message")) {
+                const eta = document.getElementById('eta-input').value || 'a few';
+                return `Hi there! I've accepted your request and I'm on my way. My current ETA is about ${eta} minutes. I'll let you know if I hit any unexpected traffic. See you soon!`;
+            }
+            if (prompt.includes("Assess the vehicle damage")) {
+                const damageDesc = document.getElementById('damage-description').value.toLowerCase();
+                let severity = "Minor";
+                let recommendation = "Likely drivable, but proceed with caution.";
+                if (damageDesc.includes('bent') || damageDesc.includes('cracked') || damageDesc.includes('leaking')) {
+                    severity = "Moderate";
+                    recommendation = "Towing is recommended. Driving may cause further damage.";
+                }
+                if (damageDesc.includes('smashed') || damageDesc.includes('hanging off') || damageDesc.includes('major')) {
+                    severity = "Severe";
+                    recommendation = "Do not drive. Towing is required for safety.";
+                }
+                return `{"severity": "${severity}", "recommendation": "${recommendation}", "issues": "Potential alignment or structural issues."}`;
+            }
+            return "Sorry, I couldn't process that request.";
+        }
+
+        const showView = (viewId) => {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            if (views[viewId]) views[viewId].classList.remove('hidden');
+        };
+
+        const renderUserDashboard = () => {
+            document.getElementById('user-welcome-name').textContent = `Welcome, ${currentUser.name.split(' ')[0]}!`;
+            document.getElementById('user-avatar').src = currentUser.avatarUrl;
+            const activeContainer = document.getElementById('active-request-container');
+            const pastContainer = document.getElementById('past-requests-container');
+            activeContainer.innerHTML = ''; pastContainer.innerHTML = '';
+
+            const userRequests = mockData.requests.filter(r => r.userId === currentUser.id).sort((a,b) => b.timestamp - a.timestamp);
+            let hasActiveRequest = false;
+            userRequests.forEach(req => {
+                const provider = req.providerId ? mockData.providers.find(p => p.id === req.providerId) : null;
+                const cardHtml = `<div class="bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"><img class="w-full h-32 object-cover" src="${req.imageUrl}" alt="${req.vehicle}"><div class="p-4"><div class="flex justify-between items-start"><div><p class="font-bold text-lg">${req.problem}</p><p class="text-sm font-medium text-gray-600">${req.vehicle}</p></div><span class="px-3 py-1 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap ${getStatusBadgeClass(req.status)}">${req.status}</span></div><p class="text-sm text-gray-500 mt-2"><i class="fas fa-map-marker-alt mr-2 text-gray-400"></i>${req.location}</p>${provider ? `<div class="mt-4 pt-4 border-t"><p class="font-semibold text-sm mb-2">Assigned Provider</p><div class="flex items-center space-x-3"><img src="${provider.avatarUrl}" class="w-12 h-12 rounded-full"><div class="flex-grow"><p class="font-bold">${provider.name}</p><div class="flex space-x-2 mt-1"><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-gray-200 text-gray-800 hover:bg-gray-300 !py-1 !px-2 text-xs"><i class="fas fa-phone mr-1"></i>Call</button><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 !py-1 !px-2 text-xs" onclick='openChat(${JSON.stringify(provider)})'><i class="fas fa-comment-dots mr-1"></i>Chat</button></div></div></div></div>` : ''}${req.status === 'Pending' ? `<div class="mt-4 text-right"><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-red-500 text-white hover:bg-red-600 btn-sm" onclick="cancelRequest(${req.id})">Cancel Request</button></div>` : ''}</div></div>`;
+                if (req.status === 'Pending' || req.status === 'Accepted') {
+                    activeContainer.innerHTML = `<h3 class="text-xl font-bold mb-4">Active Request</h3>` + cardHtml;
+                    hasActiveRequest = true;
+                } else { pastContainer.innerHTML += cardHtml; }
+            });
+            if (!hasActiveRequest) activeContainer.innerHTML = `<div class="text-center py-10 px-6 bg-gray-50 rounded-lg border-2 border-dashed"><i class="fas fa-inbox text-4xl text-gray-400"></i><p class="mt-4 font-medium">You have no active requests.</p></div>`;
+            if (pastContainer.innerHTML === '') pastContainer.innerHTML = `<p class="text-gray-500 col-span-full text-center py-4">No past requests found.</p>`;
+        };
+        
+        const renderProviderDashboard = () => {
+            document.getElementById('provider-avatar').src = currentUser.avatarUrl;
+            const newRequestsContainer = document.getElementById('new-requests-container');
+            const jobsContainer = document.getElementById('provider-jobs-container');
+            newRequestsContainer.innerHTML = ''; jobsContainer.innerHTML = '';
+
+            const pendingRequests = mockData.requests.filter(r => r.status === 'Pending');
+            const myJobs = mockData.requests.filter(r => r.providerId === currentUser.id).sort((a,b) => b.timestamp - a.timestamp);
+            
+            pendingRequests.forEach(req => {
+                const user = mockData.users.find(u => u.id === req.userId);
+                newRequestsContainer.innerHTML += `<div class="bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"><img class="w-full h-32 object-cover" src="${req.imageUrl}" alt="${req.vehicle}"><div class="p-4 flex flex-col flex-grow"><p class="font-bold text-lg">${req.problem}</p><p class="text-sm font-medium text-gray-600">${req.vehicle}</p><p class="text-sm text-gray-500 mt-2"><i class="fas fa-user mr-2 text-gray-400"></i>${user.name}</p><div class="mt-4 flex justify-end space-x-2"><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-red-500 text-white hover:bg-red-600 btn-sm" onclick="rejectRequest(${req.id})">Reject</button><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-green-500 text-white hover:bg-green-600 btn-sm" onclick="showEtaModal(${req.id})">Accept</button></div></div></div>`;
+            });
+
+            myJobs.forEach(job => {
+                const user = mockData.users.find(u => u.id === job.userId);
+                jobsContainer.innerHTML += `<div class="bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"><img class="w-full h-32 object-cover" src="${job.imageUrl}" alt="${job.vehicle}"><div class="p-4"><p class="font-bold text-lg">${job.problem}</p><p class="text-sm text-gray-500 mt-2"><i class="fas fa-user mr-2 text-gray-400"></i>${user.name}</p><span class="px-3 py-1 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap ${getStatusBadgeClass(job.status)}">${job.status}</span>${job.status === 'Accepted' ? `<div class="mt-4 text-right"><button class="font-bold py-2 px-4 rounded-lg transition-all duration-200 ease-in-out transform active:scale-95 bg-blue-600 text-white hover:bg-blue-700 btn-sm" onclick="completeJob(${job.id})">Mark as Completed</button></div>` : ''}</div></div>`;
+            });
+            
+            if (newRequestsContainer.innerHTML === '') newRequestsContainer.innerHTML = `<p class="text-gray-500 col-span-full text-center py-4">No new requests.</p>`;
+            if (jobsContainer.innerHTML === '') jobsContainer.innerHTML = `<p class="text-gray-500 col-span-full text-center py-4">No job history.</p>`;
+        };
+        
+        const toggleButtonLoading = (button, isLoading) => {
+            const btnText = button.querySelector('.btn-text');
+            const loader = button.querySelector('.loader');
+            button.disabled = isLoading;
+            if (btnText) btnText.classList.toggle('hidden', isLoading);
+            if (loader) loader.classList.toggle('hidden', !isLoading);
+        };
+
+        authToggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            const isLoginVisible = !loginForm.classList.contains('hidden');
+            loginForm.classList.toggle('hidden');
+            signupForm.classList.toggle('hidden');
+            e.target.textContent = isLoginVisible ? 'Already have an account? Login' : "Don't have an account? Sign Up";
+        });
+        
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = loginForm.email.value;
+            const password = loginForm.password.value;
+            
+            let foundUser = mockData.users.find(u => u.email === email && u.password === password);
+            if (foundUser) {
+                currentUser = foundUser;
+                showView('userDashboard');
+                renderUserDashboard();
+                showToast('Login successful!');
+                return;
+            }
+
+            let foundProvider = mockData.providers.find(p => p.email === email && p.password === password);
+            if (foundProvider) {
+                currentUser = foundProvider;
+                showView('providerDashboard');
+                renderProviderDashboard();
+                showToast('Login successful!');
+                return;
+            }
+            
+            showToast('Invalid credentials.', 'error');
+        });
+
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = signupForm.name.value;
+            const email = signupForm.email.value;
+            const password = signupForm.password.value;
+            
+            if (mockData.users.find(u => u.email === email)) {
+                showToast('An account with this email already exists.', 'error');
+                return;
+            }
+
+            const newUser = {
+                id: mockData.users.length + 2,
+                name: name,
+                email: email,
+                password: password,
+                avatarUrl: `https://placehold.co/100x100/e0e7ff/3730a3?text=${name.charAt(0).toUpperCase()}`
+            };
+            mockData.users.push(newUser);
+            currentUser = newUser;
+            showView('userDashboard');
+            renderUserDashboard();
+            showToast('Account created successfully!');
+        });
+        
+        function logout() {
+            currentUser = null;
+            showView('auth');
+            loginForm.reset();
+            signupForm.reset();
+        }
+        document.getElementById('logout-btn-user').addEventListener('click', logout);
+        document.getElementById('logout-btn-provider').addEventListener('click', logout);
+        
+        const openRequestModal = () => requestModal.classList.remove('hidden');
+        const closeRequestModal = () => {
+            requestModal.classList.add('hidden');
+            document.getElementById('damage-assessment-result').classList.add('hidden');
+            document.getElementById('damage-assessment-result').innerHTML = '';
+        }
+        document.getElementById('new-request-btn').addEventListener('click', openRequestModal);
+        document.getElementById('mobile-new-request-btn').addEventListener('click', openRequestModal);
+        document.getElementById('close-request-modal-btn').addEventListener('click', closeRequestModal);
+        document.getElementById('cancel-request-modal-btn').addEventListener('click', closeRequestModal);
+
+        document.getElementById('request-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newRequest = {
+                id: nextRequestId++, userId: currentUser.id, providerId: null,
+                problem: document.getElementById('problem-type').value,
+                location: document.getElementById('location').value,
+                vehicle: document.getElementById('vehicle-type').value,
+                status: 'Pending', timestamp: new Date(),
+                imageUrl: vehicleImageMap[document.getElementById('vehicle-type').value] || 'https://placehold.co/600x400/cccccc/ffffff?text=Vehicle'
+            };
+            mockData.requests.unshift(newRequest);
+            renderUserDashboard();
+            closeRequestModal();
+            showToast('Request submitted!');
+        });
+
+        document.getElementById('suggest-problem-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const description = document.getElementById('problem-description').value;
+            if (!description.trim()) {
+                showToast('Please describe your issue first.', 'error');
+                return;
+            }
+            toggleButtonLoading(btn, true);
+            const problemCategories = "Flat Tyre, Battery Jumpstart, Towing, Engine Trouble, Out of Fuel, Locked Out, Winching/Recovery, Mechanical Fault, Coolant Leak";
+            const prompt = `Based on the following description: "${description}", suggest one of the following categories: ${problemCategories}. Only return the category name.`;
+            const result = await callGeminiApi(prompt);
+            if (result) {
+                const problemSelect = document.getElementById('problem-type');
+                const matchingOption = [...problemSelect.options].find(opt => result.includes(opt.value) && opt.value !== "");
+
+                if (matchingOption) {
+                    problemSelect.value = matchingOption.value;
+                    showToast(`Suggested: ${matchingOption.value}`);
+                } else {
+                    showToast('Could not find a matching category.', 'error');
+                }
+            }
+            toggleButtonLoading(btn, false);
+        });
+
+        document.getElementById('assess-damage-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const description = document.getElementById('damage-description').value;
+            if (!description.trim()) {
+                showToast('Please describe the damage first.', 'error');
+                return;
+            }
+            toggleButtonLoading(btn, true);
+            const prompt = `Assess the vehicle damage based on this description: "${description}". Return a JSON object with three keys: "severity" (Minor, Moderate, or Severe), "recommendation" (a short suggestion), and "issues" (a brief explanation).`;
+            const result = await callGeminiApi(prompt);
+            const resultContainer = document.getElementById('damage-assessment-result');
+            try {
+                const assessment = JSON.parse(result);
+                resultContainer.innerHTML = `
+                    <p><strong class="font-semibold">AI Assessment:</strong></p>
+                    <p><strong>Severity:</strong> ${assessment.severity}</p>
+                    <p><strong>Recommendation:</strong> ${assessment.recommendation}</p>
+                    <p><strong>Potential Issues:</strong> ${assessment.issues}</p>
+                `;
+                resultContainer.classList.remove('hidden');
+            } catch (error) {
+                console.error("Failed to parse AI assessment:", error);
+                resultContainer.innerHTML = `<p>Could not get a clear assessment. Please describe the damage in more detail.</p>`;
+                resultContainer.classList.remove('hidden');
+            }
+            toggleButtonLoading(btn, false);
+        });
+
+        window.showEtaModal = (requestId) => {
+            jobToAcceptId = requestId;
+            etaModal.classList.remove('hidden');
+        };
+        
+        document.getElementById('generate-eta-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const eta = document.getElementById('eta-input').value;
+            if (!eta) {
+                showToast('Please enter an ETA first.', 'error');
+                return;
+            }
+            toggleButtonLoading(btn, true);
+            const prompt = `Write a friendly, professional message to a customer telling them you are on your way and your ETA is ${eta} minutes.`;
+            const result = await callGeminiApi(prompt);
+            if (result) {
+                document.getElementById('eta-message').value = result;
+            }
+            toggleButtonLoading(btn, false);
+        });
+
+        document.getElementById('send-eta-btn').addEventListener('click', () => {
+            if (jobToAcceptId) {
+                const req = mockData.requests.find(r => r.id === jobToAcceptId);
+                if(req) {
+                    req.status = 'Accepted';
+                    req.providerId = currentUser.id;
+                }
+                renderProviderDashboard();
+                etaModal.classList.add('hidden');
+                showToast('Job accepted and message sent!');
+                jobToAcceptId = null;
+            }
+        });
+        
+        document.getElementById('cancel-eta-modal-btn').addEventListener('click', () => etaModal.classList.add('hidden'));
+
+        window.cancelRequest = (id) => { const req = mockData.requests.find(r => r.id === id); if(req) req.status = 'Cancelled'; renderUserDashboard(); };
+        window.completeJob = (id) => { const req = mockData.requests.find(r => r.id === id); if(req) req.status = 'Completed'; renderProviderDashboard(); };
+        window.rejectRequest = (id) => { const index = mockData.requests.findIndex(r => r.id === id); if (index > -1) { mockData.requests.splice(index, 1); } showToast('Job rejected.'); renderProviderDashboard(); };
+
+        window.openChat = (provider) => {
+            document.getElementById('chat-provider-name').textContent = provider.name;
+            document.getElementById('chat-provider-avatar').src = provider.avatarUrl;
+            document.getElementById('chat-messages').innerHTML = `<div class="flex justify-start mb-4"><div class="p-3 max-w-xs bg-gray-200 text-gray-800 rounded-r-lg rounded-bl-lg">Hi there! I'm on my way. My ETA is 15 minutes.</div></div><div class="flex justify-end mb-4"><div class="p-3 max-w-xs bg-blue-500 text-white rounded-l-lg rounded-br-lg">Okay, thank you for the update!</div></div><div class="flex justify-start mb-4"><div class="p-3 max-w-xs bg-gray-200 text-gray-800 rounded-r-lg rounded-bl-lg">I see your location now. I'll be the one in the blue tow truck.</div></div>`;
+            chatView.classList.remove('translate-x-full');
+        };
+        document.getElementById('close-chat-btn').addEventListener('click', () => chatView.classList.add('translate-x-full'));
+
+        const showToast = (message, type = 'success') => {
+            toastMessage.textContent = message;
+            toast.className = 'fixed top-5 right-5 text-white py-2 px-6 rounded-lg shadow-lg transform transition-transform duration-500 z-50';
+            toast.classList.add(type === 'error' ? 'bg-red-500' : 'bg-green-500');
+            toast.classList.remove('translate-x-[150%]');
+            setTimeout(() => toast.classList.add('translate-x-[150%]'), 3000);
+        };
+
+        function getStatusBadgeClass(status) {
+            switch (status.toLowerCase()) {
+                case 'pending': return 'bg-yellow-100 text-yellow-800';
+                case 'accepted': return 'bg-blue-100 text-blue-800';
+                case 'completed': return 'bg-green-100 text-green-800';
+                case 'cancelled': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        showView('auth');
+    });
+    </script>
+
+</body>
+</html>
